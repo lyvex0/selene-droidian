@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 set -euo pipefail
 
 # Build selene boot.img (Android bootimg v2) from kernel + ramdisk.
@@ -75,5 +75,10 @@ if [[ -n "$DTB" ]]; then
 fi
 
 echo "+ $MKBOOTIMG ${args[*]}"
-"$MKBOOTIMG" "${args[@]}"
+# shellcheck disable=SC2086
+if [[ "$MKBOOTIMG" == *" "* ]]; then
+  $MKBOOTIMG "${args[@]}"
+else
+  "$MKBOOTIMG" "${args[@]}"
+fi
 echo "Wrote $OUT"
