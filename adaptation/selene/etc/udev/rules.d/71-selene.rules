@@ -1,0 +1,9 @@
+﻿# MTK display/audio basics (template from lancelot reference; validate on selene)
+
+# Critical for Halium/MTK composer on some devices: allow userspace access.
+ACTION=="add", KERNEL=="ion", MODE="0666"
+ACTION=="add", KERNEL=="mali0", MODE="0666"
+ACTION=="add", KERNEL=="ashmem", MODE="0666"
+
+# MTK audio CCCI node (seen on MT6768 lancelot; verify on selene)
+KERNEL=="ccci_aud", OWNER="root", GROUP="audio", MODE="0660"

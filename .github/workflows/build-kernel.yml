@@ -1,0 +1,47 @@
+﻿name: build-kernel
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-kernel.yml'
+      - 'docs/**'
+      - 'adaptation/**'
+      - 'scripts/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout port repo
+        uses: actions/checkout@v4
+
+      - name: Checkout selene kernel source
+        uses: actions/checkout@v4
+        with:
+          repository: lyvex0/growl-kernel-2
+          path: kernel
+
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev python3 zip ccache
+
+      - name: Build kernel (selene_defconfig)
+        working-directory: kernel
+        env:
+          DEFCONFIG: selene_defconfig
+          OUT_DIR: ${{ github.workspace }}/kernel/out
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: selene-kernel-build
+          path: |
+            kernel/out/arch/arm64/boot/Image.gz-dtb
+            kernel/out/target/*.zip
+            kernel/out/build.log
+          if-no-files-found: error

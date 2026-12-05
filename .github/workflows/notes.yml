@@ -1,0 +1,12 @@
+﻿name: notes
+
+on:
+  workflow_dispatch:
+
+jobs:
+  info:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "selene-droidian scaffold repo"
+          echo "Reference: https://gitlab.com/GwOS/droidian-lancelot"
