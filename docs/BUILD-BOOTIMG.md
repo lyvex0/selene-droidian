@@ -8,13 +8,21 @@ This repo now has a **skeleton** for building a selene boot image.
   Builds `Image.gz-dtb` from `lyvex0/growl-kernel-2` with `kernel/halium.fragment` merged into `selene_defconfig`.
 - `build-halium-bootimg.yml`  
   Downloads the kernel artifact and packs `boot-halium-selene.img` (Android boot image v2) using selene stock header values.
+  It can also download an official Droidian rootfs zip and produce an **installer skeleton zip** with a patched `setup.sh` for A/B.
 
 ## Important limitation
 
-`build-halium-bootimg.yml` needs a **real Halium initramfs** (`halium-initramfs.cpio.gz` for arm64 / halium-11).  
-If you run it without `halium_initramfs_url`, it creates a **placeholder ramdisk** that is **NOT bootable**.
+`build-halium-bootimg.yml` needs a **real Halium initramfs** (`initrd`/cpio.gz) suitable for selene (Halium 11 / Android 11 / dynamic partitions).
 
-You must provide a real initramfs URL/input from a trusted Halium/Droidian build.
+Default URL is set to Halium `initramfs-tools-halium` release asset:
+- `https://github.com/Halium/initramfs-tools-halium/releases/download/dynparts-lvm/initrd.img-touch-arm64`
+
+This is a **best-effort default, not verified on selene**. If boot fails, provide a known-good initramfs URL (e.g. from a working Halium 11 Droidian port).
+
+## Default Droidian base (found)
+
+- `droidian-OFFICIAL-phosh-phone-rootfs-api30-arm64-24_20220804.zip`
+- URL: `https://github.com/droidian-images/droidian/releases/download/droidian%2Fbookworm%2F24/droidian-OFFICIAL-phosh-phone-rootfs-api30-arm64-24_20220804.zip`
 
 ## Stock header values used (selene)
 
@@ -27,15 +35,6 @@ See `docs/STOCK-BOOT.md`.
 - tags offset 0x0bc80000
 - dtb offset 0x0bc80000
 - cmdline: `bootopt=64S3,32N2,64N2`
-
-## Local repack example
-
-```bash
-scripts/build-selene-bootimg.sh \
-  --kernel Image.gz-dtb \
-  --ramdisk halium-initramfs.cpio.gz \
-  --out boot-halium-selene.img
-```
 
 ## Safe test (do NOT erase MIUI boot yet)
 

@@ -4,9 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       halium_initramfs_url:
-        description: 'URL to halium-initramfs cpio.gz for arm64 (halium-11). If empty, builds ramdisk via halium/initramfs-tools-halium workflow style not included.'
+        description: 'URL to halium-initramfs cpio.gz for arm64 (halium-11). If empty, uses Halium dynparts-lvm initrd.img-touch-arm64 (NOT verified for selene).'
         required: false
-        default: ''
+        default: 'https://github.com/Halium/initramfs-tools-halium/releases/download/dynparts-lvm/initrd.img-touch-arm64'
+      droidian_rootfs_url:
+        description: 'Optional Droidian rootfs zip URL (api30 arm64). If set, builds a flashable installer zip skeleton.'
+        required: false
+        default: 'https://github.com/droidian-images/droidian/releases/download/droidian%2Fbookworm%2F24/droidian-OFFICIAL-phosh-phone-rootfs-api30-arm64-24_20220804.zip'
 
 jobs:
   bootimg:
@@ -26,8 +30,7 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3 curl unzip android-sdk-libsparse-utils
-          # mkbootimg
+          sudo apt-get install -y python3 curl unzip android-sdk-libsparse-utils cpio gzip
           sudo curl -fL -o /usr/local/bin/mkbootimg https://raw.githubusercontent.com/LineageOS/android_system_tools_mkbootimg/lineage-20.0/mkbootimg.py
           sudo chmod +x /usr/local/bin/mkbootimg
 
@@ -62,6 +65,36 @@ jobs:
             --out artifacts/boot-halium-selene.img \
             --cmdline "bootopt=64S3,32N2,64N2"
 
+      - name: Build flashable zip skeleton (optional)
+        env:
+          ROOTFS_URL: ${{ inputs.droidian_rootfs_url }}
+        run: |
+          set -euxo pipefail
+          mkdir -p artifacts/installer
+          if [ -z "$ROOTFS_URL" ]; then
+            echo "No rootfs URL; skipping installer zip"
+            exit 0
+          fi
+          curl -fL "$ROOTFS_URL" -o artifacts/droidian-rootfs.zip
+          rm -rf /tmp/droidian-installer
+          mkdir -p /tmp/droidian-installer
+          unzip -q artifacts/droidian-rootfs.zip -d /tmp/droidian-installer
+          # Patch setup.sh for selene A/B if present
+          if [ -f /tmp/droidian-installer/setup.sh ]; then
+            bash installer/patch-setup-sh-selene.sh /tmp/droidian-installer/setup.sh
+          fi
+          # Place boot image where Droidian installer expects images
+          mkdir -p /tmp/droidian-installer/data
+          if [ -d /tmp/droidian-installer/data ]; then
+            find /tmp/droidian-installer -maxdepth 3 -type f -name 'boot*.img' -print || true
+          fi
+          # Also ship our boot image separately
+          cp artifacts/boot-halium-selene.img artifacts/installer/
+
+          # Create selene zip (keeps original contents; user must ensure boot image placement matches installer)
+          (cd /tmp/droidian-installer && zip -qr "$GITHUB_WORKSPACE/artifacts/installer/droidian-selene-installer-skeleton.zip" .)
+          cp installer/README.selene-installer.md artifacts/installer/
+
       - name: Upload boot image
         uses: actions/upload-artifact@v4
         with:
@@ -69,4 +102,5 @@ jobs:
           path: |
             artifacts/boot-halium-selene.img
             artifacts/halium-initramfs.cpio.gz
+            artifacts/installer/*
           if-no-files-found: error
