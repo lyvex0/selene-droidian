@@ -62,6 +62,7 @@ jobs:
           scripts/build-selene-bootimg.sh \
             --kernel "$KERNEL" \
             --ramdisk artifacts/halium-initramfs.cpio.gz \
+            --dtb prebuilt/selene-stock.dtb \
             --out artifacts/boot-halium-selene.img \
             --cmdline "bootopt=64S3,32N2,64N2" \
             --mkbootimg "python3 /tmp/mkbootimg/mkbootimg.py"
