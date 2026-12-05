@@ -1,0 +1,79 @@
+﻿name: build-halium-boot
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-halium-boot.yml'
+      - 'kernel/halium.fragment'
+      - 'scripts/merge-fragment.sh'
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout port repo
+        uses: actions/checkout@v4
+
+      - name: Checkout selene kernel source
+        uses: actions/checkout@v4
+        with:
+          repository: lyvex0/growl-kernel-2
+          path: kernel-src
+
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev python3 zip ccache device-tree-compiler
+
+      - name: Build halium-boot (selene_defconfig + halium.fragment)
+        env:
+          DEFCONFIG: selene_defconfig
+          OUT_DIR: ${{ github.workspace }}/kernel-src/out
+          CLANG_DIR: ${{ github.workspace }}/kernel-src/clang
+          CLANG_URL: https://github.com/ZyCromerZ/Clang/releases/download/14.0.6-20261022-release/Clang-14.0.6-20261022.tar.gz
+        run: |
+          set -euxo pipefail
+          ROOT="$GITHUB_WORKSPACE/kernel-src"
+          cd "$ROOT"
+          mkdir -p "$OUT_DIR/target"
+          if [ ! -x "$CLANG_DIR/bin/clang" ]; then
+            mkdir -p "$CLANG_DIR"
+            curl -fL --retry 3 "$CLANG_URL" -o /tmp/clang.tar.gz
+            tar -xzf /tmp/clang.tar.gz -C "$CLANG_DIR"
+          fi
+          export PATH="$CLANG_DIR/bin:$PATH"
+          export ARCH=arm64
+          export CC="ccache clang"
+          export LD=ld.lld
+          export LLVM=1 LLVM_IAS=1
+          export CLANG_TRIPLE=aarch64-linux-gnu-
+          export CROSS_COMPILE=aarch64-linux-gnu-
+          export CROSS_COMPILE_ARM32=arm-linux-gnueabi-
+          export KBUILD_BUILD_USER=droidian
+          export KBUILD_BUILD_HOST=gha
+
+          make O="$OUT_DIR" ARCH=arm64 "$DEFCONFIG"
+          bash "$GITHUB_WORKSPACE/scripts/merge-fragment.sh" "$OUT_DIR" "$GITHUB_WORKSPACE/kernel/halium.fragment"
+          make O="$OUT_DIR" ARCH=arm64 olddefconfig
+
+          make -j"$(nproc)" O="$OUT_DIR" ARCH=arm64 \
+            CC="$CC" LD=ld.lld LLVM=1 LLVM_IAS=1 \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            Image.gz-dtb dtbs
+
+          test -s "$OUT_DIR/arch/arm64/boot/Image.gz-dtb"
+          cp "$OUT_DIR/arch/arm64/boot/Image.gz-dtb" "$OUT_DIR/target/"
+          cp "$OUT_DIR/.config" "$OUT_DIR/target/selene-halium.config"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: selene-halium-kernel
+          path: |
+            kernel-src/out/target/Image.gz-dtb
+            kernel-src/out/target/selene-halium.config
+            kernel-src/out/arch/arm64/boot/dts/mediatek/*.dtb
+          if-no-files-found: warn

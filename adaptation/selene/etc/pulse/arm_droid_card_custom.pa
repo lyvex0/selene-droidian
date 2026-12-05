@@ -1,0 +1,29 @@
+# Redmi 9 (lancelot) — konfigurasi kartu audio droid.
+#
+# Menyamakan PERSIS dengan port Ubuntu Touch untuk lancelot, yang audionya
+# berfungsi normal di perangkat ini:
+#   sumber/ut-lancelot/overlay/system/etc/pulse/touch-android9.pa baris 42
+#     load-module module-droid-card-30 output_deep_buffer=false hw_volume=false rate=48000
+#
+# hw_volume=false
+#   Sink droid melaporkan flag "HARDWARE HW_VOLUME_CTRL": PulseAudio menyerahkan
+#   volume ke HAL audio Android, dan HAL di perangkat ini menerima nilainya tanpa
+#   efek terdengar (pactl 18% -> 75% tapi suara tidak berubah), sehingga tombol
+#   dan slider volume terasa mati. TERKONFIRMASI memperbaiki kontrol volume.
+#
+# output_deep_buffer=false
+#   Tanpa ini ada dua sink pada HAL yang sama (primary_output + deep_buffer).
+#   Tidak terbukti mempengaruhi noise, tapi UT memakainya dan satu sink lebih
+#   sederhana.
+#
+# TANPA voice_virtual_stream=true
+#   Droidian memuatnya secara default; UT untuk lancelot TIDAK. Opsi itu membuka
+#   stream suara virtual tambahan, dan sedang diuji sebagai penyebab noise
+#   "kresek" yang muncul setiap kali stream output HAL terbuka.
+#   (Catatan: droid_card_custom.pa di overlay UT yang MEMAKAI opsi ini adalah
+#   untuk perangkat LAIN di repo multi-device itu — komentarnya menyebut
+#   amplifier cs45l41, yang bukan milik Redmi 9. Jangan tertukar.)
+#
+# Berkas ini MENGGANTIKAN pemuatan default di /etc/pulse/default.pa (ada .else
+# di sana), jadi jangan memuat module-droid-card dua kali.
+load-module module-droid-card rate=48000 hw_volume=false output_deep_buffer=false
