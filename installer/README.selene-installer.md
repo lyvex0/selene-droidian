@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 set -euo pipefail
 
 # Selene installer adaptation for Droidian zip (A/B + dynamic partitions).

@@ -1,4 +1,4 @@
-﻿name: notes
+name: notes
 
 on:
   workflow_dispatch:

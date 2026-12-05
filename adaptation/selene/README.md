@@ -1,4 +1,4 @@
-﻿# Selene adaptation notes
+# Selene adaptation notes
 
 Based on GwOS lancelot (MT6768, Halium 11) fixes:
 https://gitlab.com/GwOS/droidian-lancelot/-/blob/main/docs/FIXES.md

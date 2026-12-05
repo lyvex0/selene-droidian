@@ -1,4 +1,4 @@
-﻿# Stock boot image (selene, MIUI V12.5.20.0.RKUMIXM, Android 11)
+# Stock boot image (selene, MIUI V12.5.20.0.RKUMIXM, Android 11)
 
 Source: `boot.img` from `selene_global_images_V12.5.20.0.RKUMIXM_20220815.0000.00_11.0_global`
 

@@ -1,4 +1,4 @@
-﻿# selene-droidian (WIP)
+# selene-droidian (WIP)
 
 Droidian porting workspace for **Xiaomi Redmi 10 2022 (selene / 22011119UY family, MT6768)** using an **Android 11 (R) vendor** (MIUI 12.5.20.0.RKUMIXM).
 

@@ -1,4 +1,4 @@
-﻿# Build halium boot image (selene)
+# Build halium boot image (selene)
 
 This repo now has a **skeleton** for building a selene boot image.
 

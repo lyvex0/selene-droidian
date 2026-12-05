@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 set -euo pipefail
 
 # Build selene boot.img (Android bootimg v2) from kernel + ramdisk.

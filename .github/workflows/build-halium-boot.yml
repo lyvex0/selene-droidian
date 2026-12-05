@@ -1,4 +1,4 @@
-﻿name: build-halium-boot
+name: build-halium-boot
 
 on:
   workflow_dispatch:

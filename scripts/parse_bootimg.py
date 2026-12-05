@@ -1,4 +1,4 @@
-﻿import struct
+import struct
 p=r"D:\selene\selene_global_images_V12.5.20.0.RKUMIXM_20220815.0000.00_11.0_global\images\boot.img"
 b=open(p,'rb').read(4096)
 # boot_img_hdr_v2 layout (android)

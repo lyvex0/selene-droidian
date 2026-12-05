@@ -1,4 +1,4 @@
-﻿# MTK display/audio basics (template from lancelot reference; validate on selene)
+# MTK display/audio basics (template from lancelot reference; validate on selene)
 
 # Critical for Halium/MTK composer on some devices: allow userspace access.
 ACTION=="add", KERNEL=="ion", MODE="0666"

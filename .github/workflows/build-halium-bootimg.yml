@@ -30,9 +30,9 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3 curl unzip android-sdk-libsparse-utils cpio gzip
-          sudo curl -fL -o /usr/local/bin/mkbootimg https://raw.githubusercontent.com/LineageOS/android_system_tools_mkbootimg/lineage-20.0/mkbootimg.py
-          sudo chmod +x /usr/local/bin/mkbootimg
+          sudo apt-get install -y python3 curl unzip cpio gzip git
+          git clone --depth 1 https://android.googlesource.com/platform/system/tools/mkbootimg /tmp/mkbootimg
+          chmod +x /tmp/mkbootimg/mkbootimg.py
 
       - name: Prepare ramdisk
         env:
@@ -63,7 +63,8 @@ jobs:
             --kernel "$KERNEL" \
             --ramdisk artifacts/halium-initramfs.cpio.gz \
             --out artifacts/boot-halium-selene.img \
-            --cmdline "bootopt=64S3,32N2,64N2"
+            --cmdline "bootopt=64S3,32N2,64N2" \
+            --mkbootimg "python3 /tmp/mkbootimg/mkbootimg.py"
 
       - name: Build flashable zip skeleton (optional)
         env:

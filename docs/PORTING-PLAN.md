@@ -1,4 +1,4 @@
-﻿# Porting plan (selene / MT6768 / R vendor)
+# Porting plan (selene / MT6768 / R vendor)
 
 ## Confirmed device facts
 
