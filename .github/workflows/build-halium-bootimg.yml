@@ -1,0 +1,72 @@
+﻿name: build-halium-bootimg
+
+on:
+  workflow_dispatch:
+    inputs:
+      halium_initramfs_url:
+        description: 'URL to halium-initramfs cpio.gz for arm64 (halium-11). If empty, builds ramdisk via halium/initramfs-tools-halium workflow style not included.'
+        required: false
+        default: ''
+
+jobs:
+  bootimg:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout port repo
+        uses: actions/checkout@v4
+
+      - name: Download halium kernel artifact from latest successful workflow
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: build-halium-boot.yml
+          workflow_conclusion: success
+          name: selene-halium-kernel
+          path: artifacts/kernel
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3 curl unzip android-sdk-libsparse-utils
+          # mkbootimg
+          sudo curl -fL -o /usr/local/bin/mkbootimg https://raw.githubusercontent.com/LineageOS/android_system_tools_mkbootimg/lineage-20.0/mkbootimg.py
+          sudo chmod +x /usr/local/bin/mkbootimg
+
+      - name: Prepare ramdisk
+        env:
+          RAMDISK_URL: ${{ inputs.halium_initramfs_url }}
+        run: |
+          set -euxo pipefail
+          mkdir -p artifacts
+          if [ -n "$RAMDISK_URL" ]; then
+            curl -fL "$RAMDISK_URL" -o artifacts/halium-initramfs.cpio.gz
+          else
+            echo "No halium_initramfs_url provided. Creating placeholder ramdisk (NOT bootable for Droidian)."
+            mkdir -p /tmp/rd/bin
+            printf '#!/bin/sh\necho halium initramfs placeholder\nsleep 9999\n' > /tmp/rd/init
+            chmod +x /tmp/rd/init
+            (cd /tmp/rd && find . | cpio -H newc -o | gzip -9) > artifacts/halium-initramfs.cpio.gz
+          fi
+
+      - name: Build boot.img (A/B, boot v2)
+        run: |
+          set -euxo pipefail
+          ls -la artifacts/kernel || true
+          KERNEL="artifacts/kernel/Image.gz-dtb"
+          if [ ! -f "$KERNEL" ]; then
+            KERNEL=$(find artifacts/kernel -name Image.gz-dtb | head -n1)
+          fi
+          chmod +x scripts/build-selene-bootimg.sh
+          scripts/build-selene-bootimg.sh \
+            --kernel "$KERNEL" \
+            --ramdisk artifacts/halium-initramfs.cpio.gz \
+            --out artifacts/boot-halium-selene.img \
+            --cmdline "bootopt=64S3,32N2,64N2"
+
+      - name: Upload boot image
+        uses: actions/upload-artifact@v4
+        with:
+          name: selene-halium-bootimg
+          path: |
+            artifacts/boot-halium-selene.img
+            artifacts/halium-initramfs.cpio.gz
+          if-no-files-found: error
