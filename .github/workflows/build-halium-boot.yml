@@ -1,4 +1,4 @@
-name: build-halium-boot
+﻿name: build-halium-boot
 
 on:
   workflow_dispatch:
@@ -62,10 +62,12 @@ jobs:
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
-            Image.gz-dtb dtbs
+            Image.gz Image.gz-dtb dtbs
 
           test -s "$OUT_DIR/arch/arm64/boot/Image.gz-dtb"
+          test -s "$OUT_DIR/arch/arm64/boot/Image.gz"
           cp "$OUT_DIR/arch/arm64/boot/Image.gz-dtb" "$OUT_DIR/target/"
+          cp "$OUT_DIR/arch/arm64/boot/Image.gz" "$OUT_DIR/target/"
           cp "$OUT_DIR/.config" "$OUT_DIR/target/selene-halium.config"
 
       - name: Upload artifacts
@@ -74,6 +76,7 @@ jobs:
           name: selene-halium-kernel
           path: |
             kernel-src/out/target/Image.gz-dtb
+            kernel-src/out/target/Image.gz
             kernel-src/out/target/selene-halium.config
             kernel-src/out/arch/arm64/boot/dts/mediatek/*.dtb
           if-no-files-found: warn

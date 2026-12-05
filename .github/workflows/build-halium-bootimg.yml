@@ -1,4 +1,4 @@
-﻿name: build-halium-bootimg
+name: build-halium-bootimg
 
 on:
   workflow_dispatch:
@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euxo pipefail
           ls -la artifacts/kernel || true
-          KERNEL="artifacts/kernel/Image.gz-dtb"
+          KERNEL="artifacts/kernel/Image.gz"
           if [ ! -f "$KERNEL" ]; then
             KERNEL=$(find artifacts/kernel -name Image.gz-dtb | head -n1)
           fi
